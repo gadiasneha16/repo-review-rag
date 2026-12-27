@@ -1,1 +1,2 @@
 # Add LLM SDK later if needed; keep V1 retrieval lightweight.
+numpy
