@@ -1,3 +1,4 @@
+from review_rag.retriever_adapter import retrieve_with_hybrid
 from dataclasses import dataclass
 import json
 import re
@@ -83,7 +84,11 @@ def build_draft_report(repo: Path, base: str, head: str, diff_text: str) -> str:
         )
 
     terms = extract_terms(hunks)
-    evidence = retrieve_snippets(repo, terms)
+    query = " ".join(sorted(terms)[:25])
+    retrieval_mode, evidence = retrieve_with_hybrid(repo, query, CODE_EXTS | DOC_EXTS, limit=5)
+    if not evidence:
+        retrieval_mode = "token_fallback"
+        evidence = retrieve_snippets(repo, terms)
     code_hunks = [h for h in hunks if Path(h.file_path).suffix.lower() in CODE_EXTS]
 
     suggested_tests = [
@@ -98,6 +103,7 @@ def build_draft_report(repo: Path, base: str, head: str, diff_text: str) -> str:
 
     payload = {
         "range": f"{base}..{head}",
+        "retrieval_mode": retrieval_mode,
         "hunk_count": len(hunks),
         "code_hunk_count": len(code_hunks),
         "retrieved_evidence": evidence,
