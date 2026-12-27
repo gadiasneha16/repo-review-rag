@@ -21,3 +21,17 @@ def test_docs_only_diff_skips_suggested_tests():
 """
     report = build_draft_report(Path("."), "HEAD~1", "HEAD", diff)
     assert '"suggested_tests": []' in report
+
+
+def test_filter_grounded_bugs_drops_unverified_citations():
+    from review_rag.verifier import filter_grounded_bugs
+
+    evidence = [{"citation": "src/engine.java:chunk-1"}]
+    bugs = [
+        {"title": "Real issue", "citation": "src/engine.java:12"},
+        {"title": "Hallucinated issue", "citation": "src/missing.java:99"},
+    ]
+    grounded, dropped = filter_grounded_bugs(bugs, evidence)
+    assert len(grounded) == 1
+    assert grounded[0]["title"] == "Real issue"
+    assert len(dropped) == 1
