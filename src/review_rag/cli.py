@@ -2,6 +2,8 @@ import argparse
 import subprocess
 from pathlib import Path
 
+from review_rag.reviewer import build_draft_report
+
 
 def get_diff(repo: Path, base: str, head: str) -> str:
     proc = subprocess.run(
@@ -21,17 +23,7 @@ def main() -> None:
     args = parser.parse_args()
 
     diff = get_diff(args.repo, args.base, args.head)
-    changed_files = [
-        line.removeprefix("+++ b/")
-        for line in diff.splitlines()
-        if line.startswith("+++ b/")
-    ]
-    print(f"Repo: {args.repo}")
-    print(f"Range: {args.base}..{args.head}")
-    print(f"Changed files ({len(changed_files)}):")
-    for f in changed_files:
-        print(f"  - {f}")
-    print("Abstention gate: no LLM/RAG index wired yet; refusing bug claims.")
+    print(build_draft_report(args.repo, args.base, args.head, diff))
 
 
 if __name__ == "__main__":
